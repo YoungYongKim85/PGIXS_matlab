@@ -67,6 +67,7 @@ function run_pgixs_core_tests()
     testRowReorder();
     testNormalization();
     testRadiusBin1D();
+    testGapFillAlongAzimuth();
     testSectorAverageDiagnostics();
     testAzimuthal1D();
     testGapMaskDilation();
@@ -1177,6 +1178,72 @@ function testRadiusBin1D()
     zrFiltered(coverage < minCoverage) = NaN;
     assert(any(isnan(zrFiltered) & isfinite(zr)), ...
         'Coverage filtering should remove under-sampled detector-gap bins.');
+end
+
+function testGapFillAlongAzimuth()
+    % A ring whose intensity depends on azimuth (strongest straight up).
+    n = 401; c = [201, 201];
+    [col, row] = meshgrid(1:n, 1:n);
+    radius = hypot(col - c(1), row - c(2));
+    up = cos(atan2(col - c(1), -(row - c(2))) / 2) .^ 4;
+    image = single(10 + 1000 * exp(-0.5 * ((radius - 120) / 6) .^ 2) .* (0.2 + up));
+    prep = buildPGIXSRadiusBinMap(ones(n, 'single'), c);
+    ring = 106:135;
+
+    truth = processPGIXSRadiusBin1D(image, prep, false, false);
+    [filledClean, ~, ~, fracClean] = processPGIXSRadiusBin1D(image, prep, false, false, true);
+    assert(max(abs(double(filledClean) ./ double(truth) - 1)) < 1e-5, ...
+        'Gap fill must equal the plain mean when no pixel is missing.');
+    assert(all(fracClean < 1e-6), 'Gap fill must report nothing reconstructed when no pixel is missing.');
+
+    gapped = image; gapped(101:112, :) = NaN;   % module gap across the strong side of the ring
+    [plain, ~, plainCounts] = processPGIXSRadiusBin1D(gapped, prep, false, false);
+    [filled, ~, filledCounts, frac] = processPGIXSRadiusBin1D(gapped, prep, false, false, true);
+    plainErr = max(abs(double(plain(ring)) ./ double(truth(ring)) - 1));
+    filledErr = max(abs(double(filled(ring)) ./ double(truth(ring)) - 1));
+    assert(plainErr > 0.05, 'The test gap should bias the plain ring mean.');
+    assert(filledErr < plainErr / 3, 'Gap fill should recover most of a textured ring cut by a gap.');
+    assert(max(frac(ring)) > 0.01, 'Gap fill should report the reconstructed share.');
+    assert(isequal(plainCounts, filledCounts), 'Gap fill must not change the measured-pixel counts.');
+
+    half = image; half(1:201, :) = NaN;   % wider than 60 deg: left out, as without filling
+    plainHalf = processPGIXSRadiusBin1D(half, prep, false, false);
+    [filledHalf, ~, ~, fracHalf] = processPGIXSRadiusBin1D(half, prep, false, false, true);
+    assert(max(abs(double(filledHalf(ring)) ./ double(plainHalf(ring)) - 1)) < 0.02, ...
+        'Gap fill must not reconstruct a missing run wider than 60 degrees.');
+    assert(max(fracHalf(ring)) < 0.02, 'A wide missing run must not count as reconstructed.');
+
+    [medianFilled, ~, ~, fracMedian] = processPGIXSRadiusBin1D(gapped, prep, true, false, true);
+    medianPlain = processPGIXSRadiusBin1D(gapped, prep, true, false);
+    assert(isequaln(medianFilled, medianPlain) && isempty(fracMedian), 'Gap fill is defined for the mean only.');
+
+    % Cake cut, single frame and prepared (series) path.
+    p = struct();
+    p.data = gapped; p.Mask = single(ones(n)); p.Mask(104:109, :) = NaN;   % gap + 3 px shoulder = rows 101:112
+    p.dataSize = single(size(p.data)); p.bpos = single(c); p.pixel = single(0.075); p.SDD = single(3000);
+    p.Wavelength = single(1.24); p.ai = single(0.1); p.ang = single(90); p.zposmv = single(0); p.yposmv = single(0);
+    p.QMapMet = 'Qxy/Qz'; p.Mapping = 'Pixel';
+    p.Qr = single(col - c(1)); p.Qz = single(-(row - c(2))); p.Q = single(max(radius, 1e-3));
+    pTruth = p; pTruth.data = image; pTruth = rmfield(pTruth, 'Mask');
+    [~, cakeTruth] = CakeCut_gi(pTruth, single(-60), single(60));
+    [~, cakePlain] = CakeCut_gi(p, single(-60), single(60));
+    p.gapFill = true;
+    [~, cakeFilled] = CakeCut_gi(p, single(-60), single(60));
+    cakeErr = @(line) max(abs(interp1(double(line(:, 1)), double(line(:, 3)), 108:132) ./ ...
+        interp1(double(cakeTruth(:, 1)), double(cakeTruth(:, 3)), 108:132) - 1));
+    assert(cakeErr(cakeFilled) < cakeErr(cakePlain) / 2, 'Cake cut gap fill should reduce the gap bias.');
+
+    prepCake = CakeCut_gi_prep(p, single(-60), single(60));
+    [~, fastFilled] = CakeCut_gi_fast(p.data, prepCake);
+    assert(cakeErr(fastFilled) < cakeErr(cakePlain) / 2, 'Prepared cake cut gap fill should reduce the gap bias.');
+
+    pStack = p; pStack.Stack = cat(3, p.data, p.data);
+    opts = struct('CakeMode', 1, 'CutStart', single(-60), 'CutFinish', single(60), 'GapFill', true);
+    [stackFilled, refAxis] = processGIXSLinecutStack(rmfield(pStack, 'gapFill'), opts);
+    assert(~isempty(refAxis) && size(stackFilled, 2) == 3, 'Linecut stack with gap fill should return one column per frame.');
+    opts.GapFill = false;
+    stackPlain = processGIXSLinecutStack(rmfield(pStack, 'gapFill'), opts);
+    assert(~isequaln(stackFilled, stackPlain), 'opts.GapFill must reach the cake cut of the series path.');
 end
 
 function testSectorAverageDiagnostics()

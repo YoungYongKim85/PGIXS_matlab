@@ -13,6 +13,10 @@ function prep = CakeCut_gi_prep(param, stCKang, fiCKang)
         modeName = 'Pixel';
     end
     prep.modeName = modeName;
+    % Gap fill (param.gapFill): see CakeCut_gi. The gap shoulder is then
+    % blanked in each frame (CakeCut_gi_fast) instead of leaving the geometry.
+    prep.gapFill = strcmp(modeName, 'Pixel') && isfield(param, 'gapFill') && ~isempty(param.gapFill) && logical(param.gapFill(1));
+    prep.gapBuffer = [];
 
     [Qmap, AngMap] = CakeCut_gi_buildmaps(param, modeName);
     prep.dataSize = size(Qmap);
@@ -26,7 +30,11 @@ function prep = CakeCut_gi_prep(param, stCKang, fiCKang)
     % 기하 정보는 프레임에 무관하게 고정이므로 여기서 한 번만 반영한다.
     % 검출기 픽셀 기준 마스크라 재보간 격자(Alpha, Q) 기하에는 적용하지 않는다.
     if ~any(strcmp(modeName, {'Alpha', 'Qxy/Qz', 'Qy/Qz'})) && isfield(param, 'Mask') && isequal(size(param.Mask), size(Qmap))
-        geom_valid = geom_valid & ~dilatePGIXSGapMask(param.Mask, 3);
+        if prep.gapFill
+            prep.gapBuffer = dilatePGIXSGapMask(param.Mask, 3);
+        else
+            geom_valid = geom_valid & ~dilatePGIXSGapMask(param.Mask, 3);
+        end
     end
 
     if ~any(geom_valid(:))
@@ -44,5 +52,6 @@ function prep = CakeCut_gi_prep(param, stCKang, fiCKang)
     prep.q_axis     = radiusPrep.q_axis;
     prep.r_pix_axis = radiusPrep.r_axis;
     prep.geom_counts = radiusPrep.geom_counts;
+    prep.center = radiusPrep.center;
     prep.isValid    = true;
 end

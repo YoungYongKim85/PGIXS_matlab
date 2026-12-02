@@ -1,8 +1,14 @@
-function [zr, zr_std, data_counts] = processPGIXSRadiusBin1D(data, prep, useMedian, calcStd)
+function [zr, zr_std, data_counts, fill_fraction] = processPGIXSRadiusBin1D(data, prep, useMedian, calcStd, fillGaps)
 % processPGIXSRadiusBin1D  Radius-binned 1D average with Q-axis sidecar.
 %
 % The bin map should come from buildPGIXSRadiusBinMap. Detector gaps and
 % masked pixels should be NaN or excluded by the geometry mask.
+%
+% fillGaps (default false) compensates detector gaps on textured patterns,
+% see fillPGIXSGapsAlongAzimuth. It needs the gap pixels inside the
+% geometry (NaN in data), applies to the mean only, and leaves zr_std and
+% data_counts describing the measured pixels. fill_fraction is the share
+% of each bin's geometry pixels that was reconstructed ([] when off).
 
     if nargin < 3 || isempty(useMedian)
         useMedian = false;
@@ -10,6 +16,10 @@ function [zr, zr_std, data_counts] = processPGIXSRadiusBin1D(data, prep, useMedi
     if nargin < 4
         calcStd = false;
     end
+    if nargin < 5 || isempty(fillGaps)
+        fillGaps = false;
+    end
+    fill_fraction = [];
 
     n_bins = prep.n_bins;
     zr = nan(n_bins, 1, 'single');
@@ -45,6 +55,13 @@ function [zr, zr_std, data_counts] = processPGIXSRadiusBin1D(data, prep, useMedi
 
     mu(data_counts < 1) = NaN;
     zr = single(mu);
+
+    if fillGaps && ~useMedian
+        [muFilled, effCoverage] = fillPGIXSGapsAlongAzimuth(data, prep);
+        zr = single(muFilled);
+        measured = double(data_counts(:)) ./ max(double(prep.geom_counts(:)), 1);
+        fill_fraction = single(max(0, effCoverage - measured));
+    end
 
     if calcStd
         sigma = accumarray(bin_idx, double(vals), [n_bins, 1], @(x) std(x, 'omitnan'), NaN);

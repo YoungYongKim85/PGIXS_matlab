@@ -137,10 +137,12 @@ lblMinCoverage.Layout.Row = 13; lblMinCoverage.Layout.Column = 1;
 TX.hMinCoverage = uieditfield(lg, 'numeric', 'Value', 0.80, ...
     'Limits', [0 1], 'LowerLimitInclusive', 'on', 'UpperLimitInclusive', 'on');
 TX.hMinCoverage.Layout.Row = 13; TX.hMinCoverage.Layout.Column = 2;
-GUI.hMedianB = uicheckbox(lg, 'Text', 'Median', 'Value', 0); 
-GUI.hMedianB.Layout.Row = 13; GUI.hMedianB.Layout.Column = [3 4]; % 시작점은 '0' 위로 맞추되 폭을 넉넉히 줌
-GUI.hStdI = uicheckbox(lg, 'Text', 'Std', 'Value', 0); 
-GUI.hStdI.Layout.Row = 13; GUI.hStdI.Layout.Column = [5 6];
+% Median / Std / Gap fill share columns 3-6 through a nested grid.
+g13 = uigridlayout(lg, [1 3]); g13.Layout.Row = 13; g13.Layout.Column = [3 6];
+g13.Padding = [0 0 0 0]; g13.ColumnSpacing = 4; g13.ColumnWidth = {'1.2x', '0.8x', '1.2x'};
+GUI.hMedianB = uicheckbox(g13, 'Text', 'Median', 'Value', 0); GUI.hMedianB.Layout.Column = 1;
+GUI.hStdI = uicheckbox(g13, 'Text', 'Std', 'Value', 0); GUI.hStdI.Layout.Column = 2;
+TX.hGapFill = uicheckbox(g13, 'Text', 'Gap fill', 'Value', 0, 'Tooltip', 'Gap fill: compensate detector gaps by interpolating each ring along azimuth (mean only; runs wider than 60 deg are not filled).'); TX.hGapFill.Layout.Column = 3;
 
 % --- Row 14: Ang Avg ---
 lbl13 = uilabel(lg, 'Text', 'Ang. Avg:'); 
@@ -810,7 +812,8 @@ param = initializeParams();
             end
 
             useMedian = strcmp(GUI.hMeanMed.Value, 'Median');
-            [mu, r1dstd, dataCounts] = processPGIXSRadiusBin1D(I, radiusPrep, useMedian, true);
+            fillGaps = logical(TX.hGapFill.Value) && ~useMedian;
+            [mu, r1dstd, dataCounts, fillFraction] = processPGIXSRadiusBin1D(I, radiusPrep, useMedian, true, fillGaps);
             sectorCounts = double(radiusPrep.geom_counts(:));
             coverage = nan(size(mu), 'single');
             hasSector = sectorCounts > 0;
@@ -821,7 +824,13 @@ param = initializeParams();
                 minCoverage = 0.80;
             end
             minCoverage = max(0, min(1, minCoverage));
-            lowCoverage = coverage < minCoverage;
+            % Gap fill: judge a bin on measured plus reconstructed pixels, or the
+            % threshold blanks exactly the bins the fill was asked to repair.
+            judgedCoverage = coverage;
+            if ~isempty(fillFraction)
+                judgedCoverage = coverage + fillFraction;
+            end
+            lowCoverage = judgedCoverage < minCoverage;
             mu(lowCoverage) = NaN;
             r1dstd(lowCoverage) = NaN;
 
@@ -829,6 +838,7 @@ param = initializeParams();
             param.Qtr    = radiusPrep.q_axis(:);
             param.r1d    = single(mu);
             param.r1dCoverage = single(coverage);
+            param.r1dFillFraction = single(fillFraction);
             param.r1dValidCounts = single(dataCounts(:));
             param.r1dSectorCounts = single(sectorCounts(:));
             param.r1dMinCoverage = single(minCoverage);
