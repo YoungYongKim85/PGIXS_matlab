@@ -4,6 +4,23 @@
 
 ---
 
+## 다음 버전 / Unreleased — 검출기 갭 보정 / Gap fill
+
+- **Gap fill**(기본 꺼짐)을 켜면 Circular Average와 Cakecut에서 검출기 갭이 만드는 계단·꺼짐을 줄입니다.
+  - 각 고리를 방위각 0.5° 구간으로 나누고, 갭 때문에 빈 구간을 같은 고리의 양쪽 이웃 값으로
+    보간한 뒤 평균합니다. 방위각에 따라 세기가 다른 패턴(GIWAXS, 배향된 시료)에서 효과가 있습니다.
+  - 측정된 이웃 사이가 60°보다 넓게 빈 구간(빔스탑 팔, 지평선 아래, 쐐기 끝)은 채우지 않습니다.
+  - 평균(Mean)에만 적용됩니다. 2D 이미지에는 손대지 않습니다.
+  - 회절점이 갭 안에 통째로 들어간 경우는 복원되지 않습니다. 갭 근처의 개별 피크 세기는
+    켠 결과와 끈 결과를 비교해 보세요.
+- 위치: TrXS와 TrXS-series의 **Gap fill**, GIXS와 GIXS-series의 Cakecut 줄 **Fill** 체크박스
+  (Mapping이 Pixel일 때만).
+- TrXS의 Min cov는 Gap fill을 켜면 측정 + 복원 비율로 판정합니다. TrXS-series는 Auto Refresh와
+  배경(Bkg)에도 같은 설정을 씁니다.
+- Python 앱과 같은 알고리즘이고, 같은 입력에서 결과가 일치합니다.
+
+---
+
 ## v2.5.1 — Smart Auto Run 링 차수 인식 개선 / Smart Auto Run ring orders
 
 - **SDD Calibration의 Smart Auto Run**이 링 차수를 더 정확히 붙입니다.

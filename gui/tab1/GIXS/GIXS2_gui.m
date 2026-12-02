@@ -122,6 +122,7 @@ l16 = uilabel(lg, 'Text', 'Cakecut:'); l16.Layout.Row = 15; l16.Layout.Column = 
 GX2.hCkcutst = uieditfield(lg, 'numeric', 'Value', -1); GX2.hCkcutst.Layout.Row = 15; GX2.hCkcutst.Layout.Column = 3;
 GX2.hCkcutfi = uieditfield(lg, 'numeric', 'Value', 1); GX2.hCkcutfi.Layout.Row = 15; GX2.hCkcutfi.Layout.Column = 4;
 GUI.hCakecut = uicheckbox(lg, 'Text', 'On'); GUI.hCakecut.Layout.Row = 15; GUI.hCakecut.Layout.Column = 5;
+GUI.hGapFill = uicheckbox(lg, 'Text', 'Fill', 'Value', 0, 'Tooltip', 'Gap fill: compensate detector gaps by interpolating each ring along azimuth (mean only; runs wider than 60 deg are not filled).'); GUI.hGapFill.Layout.Row = 15; GUI.hGapFill.Layout.Column = 6;
 
 l17 = uilabel(lg, 'Text', 'z-pos mv:'); l17.Layout.Row = 16; l17.Layout.Column = [1 2];
 GX2.h1dzpos = uieditfield(lg, 'numeric', 'Value', 0); GX2.h1dzpos.Layout.Row = 16; GX2.h1dzpos.Layout.Column = 3;
@@ -1838,6 +1839,7 @@ btnSvX4.Layout.Column = 4;
         opts = struct();
         opts.AccumMode = GUI.hAccum.Value;
         opts.CakeMode = GUI.hCakecut.Value;
+        opts.GapFill = logical(GUI.hGapFill.Value);
         opts.CutStart = single(double(GX2.hCkcutst.Value));
         opts.CutFinish = single(double(GX2.hCkcutfi.Value));
         opts.PixelMinus = single(double(GX2.h1dAmpix.Value));

@@ -102,8 +102,12 @@ TX2.hAng1dmin = uieditfield(lg, 'numeric', 'Value', 0); TX2.hAng1dmin.Layout.Row
 TX2.hAng1dmax = uieditfield(lg, 'numeric', 'Value', 360); TX2.hAng1dmax.Layout.Row = 13; TX2.hAng1dmax.Layout.Column = 3;
 btnCircExec = uibutton(lg, 'Text', 'Exec.', 'ButtonPushedFcn', @(~,~)runLoggedAction('TrXS2 Circular Average Exec', @()CircularAve2_Callback([], []))); btnCircExec.Layout.Row = 13; btnCircExec.Layout.Column = 4;
 
-GUI.hStdI2 = uicheckbox(lg, 'Text', 'Std', 'Value', 0); GUI.hStdI2.Layout.Row = 14; GUI.hStdI2.Layout.Column = 1;
-GUI.hMedianB = uicheckbox(lg, 'Text', 'Median', 'Value', 0); GUI.hMedianB.Layout.Row = 14; GUI.hMedianB.Layout.Column = 2;
+% Std / Median / Gap fill share columns 1-2 through a nested grid.
+g14 = uigridlayout(lg, [1 3]); g14.Layout.Row = 14; g14.Layout.Column = [1 2];
+g14.Padding = [0 0 0 0]; g14.ColumnSpacing = 2; g14.ColumnWidth = {'0.8x', '1.2x', '1.2x'};
+GUI.hStdI2 = uicheckbox(g14, 'Text', 'Std', 'Value', 0); GUI.hStdI2.Layout.Column = 1;
+GUI.hMedianB = uicheckbox(g14, 'Text', 'Median', 'Value', 0); GUI.hMedianB.Layout.Column = 2;
+GUI.hGapFill = uicheckbox(g14, 'Text', 'Gap fill', 'Value', 0, 'Tooltip', 'Gap fill: compensate detector gaps by interpolating each ring along azimuth (mean only; runs wider than 60 deg are not filled).'); GUI.hGapFill.Layout.Column = 3;
 % [수정 핵심 2] 드롭다운 변경 시 실시간 반영 연동
 GUI.hNormal2 = uidropdown(lg, 'Items', NormalList, 'ValueChangedFcn', @Plot1dseries_Callback); 
 GUI.hNormal2.Layout.Row = 14; GUI.hNormal2.Layout.Column = 3;
@@ -852,6 +856,9 @@ btnSaveX4 = uibutton(cg4, 'Text', 'Save X-Axis', 'ButtonPushedFcn', @SavegetX_Ca
 
             Stack_local = param.Stack;
             useMedian = (Medfunct == 1);
+            % Gap fill: kept in param so Auto Refresh and the background use the same setting.
+            fillGaps = logical(GUI.hGapFill.Value) && ~useMedian;
+            param.circGapFill = fillGaps;
 
             if ParallelCom == 1
                 if isvalid(d), d.Indeterminate = 'on'; d.Message = sprintf('병렬 연산 진행 중... (총 %d 프레임)', N); drawnow limitrate; end
@@ -859,13 +866,13 @@ btnSaveX4 = uibutton(cg4, 'Text', 'Save X-Axis', 'ButtonPushedFcn', @SavegetX_Ca
                 if stdfunct
                     parfor ii = 1:N
                         D = Stack_local(:,:,ii) .* BW;
-                        [zr, zr_std] = processPGIXSRadiusBin1D(D, local_prep, useMedian, true);
+                        [zr, zr_std] = processPGIXSRadiusBin1D(D, local_prep, useMedian, true, fillGaps);
                         data1dstack_temp(:, ii+1) = zr; std1dstack_temp(:, ii+1) = zr_std;
                     end
                 else
                     parfor ii = 1:N
                         D = Stack_local(:,:,ii) .* BW;
-                        zr = processPGIXSRadiusBin1D(D, local_prep, useMedian, false);
+                        zr = processPGIXSRadiusBin1D(D, local_prep, useMedian, false, fillGaps);
                         data1dstack_temp(:, ii+1) = zr;
                     end
                 end
@@ -875,10 +882,10 @@ btnSaveX4 = uibutton(cg4, 'Text', 'Save X-Axis', 'ButtonPushedFcn', @SavegetX_Ca
                     if mod(ii, max(1,floor(N/100)))==0 || ii==N, if isvalid(d), d.Value = ii / N; end; end
                     D = Stack_local(:,:,ii) .* BW;
                     if stdfunct
-                        [zr, zr_std] = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, true);
+                        [zr, zr_std] = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, true, fillGaps);
                         data1dstack_temp(:, ii+1) = zr; std1dstack_temp(:, ii+1) = zr_std;
                     else
-                        zr = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, false);
+                        zr = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, false, fillGaps);
                         data1dstack_temp(:, ii+1) = zr;
                     end
                 end
@@ -889,7 +896,7 @@ btnSaveX4 = uibutton(cg4, 'Text', 'Save X-Axis', 'ButtonPushedFcn', @SavegetX_Ca
 
             if isfield(param, 'bkg') && ~isempty(param.bkg)
                 D = single(param.bkg) .* BW;
-                zr_bkg = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, false);
+                zr_bkg = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, false, fillGaps);
                 param.bkg1d = zr_bkg;
             end
             Auto.Met = AUTO_CIRCULAR;
@@ -1667,6 +1674,7 @@ btnSaveX4 = uibutton(cg4, 'Text', 'Save X-Axis', 'ButtonPushedFcn', @SavegetX_Ca
 
         radiusPrep = p.qbin;
         len = radiusPrep.n_bins;
+        fillGaps = isfield(p, 'circGapFill') && p.circGapFill && ~useMedian;
 
         new_res = zeros(len, Nnew, 'single');
         if stdfunct, new_std = zeros(len, Nnew, 'single'); end
@@ -1674,11 +1682,11 @@ btnSaveX4 = uibutton(cg4, 'Text', 'Save X-Axis', 'ButtonPushedFcn', @SavegetX_Ca
         for ii = 1:Nnew
             D = Stack_new(:,:,ii) .* BW;
             if stdfunct
-                [zr, zr_std] = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, true);
+                [zr, zr_std] = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, true, fillGaps);
                 new_res(:, ii) = zr;
                 new_std(:, ii) = zr_std;
             else
-                zr = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, false);
+                zr = processPGIXSRadiusBin1D(D, radiusPrep, useMedian, false, fillGaps);
                 new_res(:, ii) = zr;
             end
         end

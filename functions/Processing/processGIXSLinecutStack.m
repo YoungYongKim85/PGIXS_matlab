@@ -13,6 +13,7 @@ function [data1dstack, refAxis] = processGIXSLinecutStack(param, opts)
 %   K0             Wavevector, 2*pi/Wavelength.
 %   RefAxis        Optional reference q axis for appending new frames.
 %   UseParallel    Use parfor when true.
+%   GapFill        Detector-gap fill for the cake cut (see CakeCut_gi).
 
     if nargin < 2
         opts = struct();
@@ -23,6 +24,7 @@ function [data1dstack, refAxis] = processGIXSLinecutStack(param, opts)
     nFrames = size(stackData, 3);
     pRef = rmfieldIfPresent(param, 'Stack');
     pRef.data = stackData(:, :, 1);
+    pRef.gapFill = logical(opts.GapFill);
 
     isCake = (opts.CakeMode == 1) && (opts.AccumMode == 0);
     cakePrep = [];
@@ -142,7 +144,8 @@ function opts = mergeDefaultOptions(opts)
         'AIVar', [], ...
         'K0', [], ...
         'RefAxis', [], ...
-        'UseParallel', false);
+        'UseParallel', false, ...
+        'GapFill', false);
 
     fields = fieldnames(defaults);
     for ii = 1:numel(fields)

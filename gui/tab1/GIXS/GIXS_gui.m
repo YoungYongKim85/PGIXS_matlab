@@ -146,7 +146,8 @@ GX.hAccum = uicheckbox(lg, 'Text', 'On', 'Value', 0); GX.hAccum.Layout.Row = 17;
 lblCk = uilabel(lg, 'Text', 'Cakecut Ang (-/+):'); lblCk.Layout.Row = 18; lblCk.Layout.Column = [1 2];
 GX.hCkcutst = uieditfield(lg, 'numeric', 'Value', -1); GX.hCkcutst.Layout.Row = 18; GX.hCkcutst.Layout.Column = 3;
 GX.hCkcutfi = uieditfield(lg, 'numeric', 'Value', 1); GX.hCkcutfi.Layout.Row = 18; GX.hCkcutfi.Layout.Column = 4;
-GX.hCakecut = uicheckbox(lg, 'Text', 'On', 'Value', 0); GX.hCakecut.Layout.Row = 18; GX.hCakecut.Layout.Column = [5 6];
+GX.hCakecut = uicheckbox(lg, 'Text', 'On', 'Value', 0); GX.hCakecut.Layout.Row = 18; GX.hCakecut.Layout.Column = 5;
+GX.hGapFill = uicheckbox(lg, 'Text', 'Fill', 'Value', 0, 'Tooltip', 'Gap fill: compensate detector gaps by interpolating each ring along azimuth (mean only; runs wider than 60 deg are not filled).'); GX.hGapFill.Layout.Row = 18; GX.hGapFill.Layout.Column = 6;
 
 % --- Row 19-20: z/y pos move & Position Button (통합 배치) ---
 lblZm = uilabel(lg, 'Text', 'z-pos move (pix):'); lblZm.Layout.Row = 19; lblZm.Layout.Column = [1 2];
@@ -796,6 +797,7 @@ GX.qXlim1 = []; GX.qXlim2 = []; GX.qYlim1 = []; GX.qYlim2 = [];
             else
                 stCKang = single(GX.hCkcutst.Value); fiCKang = single(GX.hCkcutfi.Value);
                 if param.ang + stCKang < 0 || param.ang + fiCKang > 180, uialert(GUI.main, 'Invalid Cakecut degree!!','Warning'); linepos=[]; return; end
+                param.gapFill = logical(GX.hGapFill.Value);
                 [linepos, param.line1dang] = CakeCut_gi(param, stCKang, fiCKang);
                 if Quncertain == 1, uialert(GUI.main, 'Cakecut not working for Q uncertainty!','Warning'); end
             end

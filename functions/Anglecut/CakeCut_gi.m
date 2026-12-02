@@ -33,7 +33,11 @@ function [linepos, line1d] = CakeCut_gi(param, stCKang, fiCKang)
     if ~any(strcmp(modeName, {'Alpha', 'Qxy/Qz', 'Qy/Qz'})) && isfield(param, 'Mask') && isequal(size(param.Mask), size(data2d))
         data2d(dilatePGIXSGapMask(param.Mask, 3)) = NaN;
     end
-    valid_pix = isfinite(data2d) & isfinite(Qmap) & (Qmap > 0) & isfinite(AngMap);
+    geom_pix = isfinite(Qmap) & (Qmap > 0) & isfinite(AngMap);
+    valid_pix = isfinite(data2d) & geom_pix;
+    % Gap fill (param.gapFill): detector pixels only, so not for the
+    % re-interpolated Alpha/Q images, whose blank areas were never measured.
+    gapFill = strcmp(modeName, 'Pixel') && isfield(param, 'gapFill') && ~isempty(param.gapFill) && logical(param.gapFill(1));
 
     if ~any(valid_pix(:))
         line1d = zeros(0, 3, 'single'); return;
@@ -41,21 +45,31 @@ function [linepos, line1d] = CakeCut_gi(param, stCKang, fiCKang)
 
     % [핵심 수정 1] 상대 각도 차이를 이용한 완벽한 360도 마스킹
     angle_diff = mod(AngMap - param.ang + 180, 360) - 180;
-    cake_pix = valid_pix & isPGIXSAngleInSector(angle_diff, stCKang, fiCKang);
+    in_sector = isPGIXSAngleInSector(angle_diff, stCKang, fiCKang);
+    cake_pix = valid_pix & in_sector;
 
     if ~any(cake_pix(:))
         line1d = zeros(0, 3, 'single'); return;
     end
 
-    prep = buildPGIXSRadiusBinMap(Qmap, param.bpos, cake_pix);
+    if gapFill
+        % The fill needs the gap pixels in the geometry to know what is missing.
+        prep = buildPGIXSRadiusBinMap(Qmap, param.bpos, geom_pix & in_sector);
+    else
+        prep = buildPGIXSRadiusBinMap(Qmap, param.bpos, cake_pix);
+    end
     if ~prep.isValid
         line1d = zeros(0, 3, 'single'); return;
     end
 
-    [mu, ~] = processPGIXSRadiusBin1D(data2d, prep, false, false);
+    [mu, ~] = processPGIXSRadiusBin1D(data2d, prep, false, false, gapFill);
 
     line1d = zeros(prep.n_bins, 3, 'single');
     line1d(:, 1) = prep.r_axis(:);
     line1d(:, 2) = prep.q_axis(:);
     line1d(:, 3) = single(mu(:));
+    if gapFill
+        % As without filling: no rows for radius bins that hold no data at all.
+        line1d = line1d(isfinite(line1d(:, 3)), :);
+    end
 end
