@@ -4,7 +4,9 @@
 
 ---
 
-## 다음 버전 / Unreleased — 검출기 갭 보정 / Gap fill
+## ⚠️ v2.6.0 — 검출기 갭 보정, 결과가 달라지는 수정 / Gap fill, and fixes that change results
+
+### 새 기능: Gap fill
 
 - **Gap fill**(기본 꺼짐)을 켜면 Circular Average와 Cakecut에서 검출기 갭이 만드는 계단·꺼짐을 줄입니다.
   - 각 고리를 방위각 0.5° 구간으로 나누고, 갭 때문에 빈 구간을 같은 고리의 양쪽 이웃 값으로
@@ -18,6 +20,26 @@
 - TrXS의 Min cov는 Gap fill을 켜면 측정 + 복원 비율로 판정합니다. TrXS-series는 Auto Refresh와
   배경(Bkg)에도 같은 설정을 씁니다.
 - Python 앱과 같은 알고리즘이고, 같은 입력에서 결과가 일치합니다.
+- Gap fill을 끈 상태의 Circular Average와 Cakecut 결과는 이전과 같습니다.
+
+### 결과가 달라지는 수정 (v2.5.1 이후)
+
+- **ROI 마스크가 실제로 적용됩니다.** TrXS의 Circular Average와 Azimuthal, TrXS-series의 Azimuthal에서
+  그려 둔 마스크가 무시되고 있었습니다. 이제 마스크 영역이 계산에서 빠집니다. Circular Average에서는
+  마스크 영역을 sector처럼 기하에서도 빼므로, 마스크 때문에 Min cov에 걸리지 않습니다.
+- **Grid Remove가 배경에도 적용됩니다**(TrXS, GIXS, TrXS-series). 전에는 데이터만 보정되어, 격자선
+  픽셀에서 배경을 다른 스케일로 뺐습니다. 배경 로드와 Grid Remove의 순서는 상관없습니다.
+- **GIXS q-map**: 빔 중심 Y가 정수 픽셀에 놓이면 그 열의 Qr이 0이 되어 |Q|에서 Qx가 빠졌습니다.
+- **TrXS-series 배경**: 측정된 0을 NaN으로 바꾸지 않습니다. 카운트가 낮은 배경이 높게 치우쳤습니다.
+- **SDD Calibration의 중심 미세 조정**: 보정량을 반올림한 픽셀 기준으로 더합니다(최대 0.5픽셀 차이).
+
+### 그 밖의 변경
+
+- **GIXS, GIXS-series**: 파일에 기록된 incidence angle(`IncAngle`/`IAngle`)을 ai 칸에 자동으로 넣습니다.
+  파일마다 각도가 다른 시리즈는 Change ai가 켜지고 q-Cal이 파일별 각도를 씁니다. Load Info 뒤에는
+  ai 픽셀 칸도 맞춰집니다.
+- 쓰이지 않던 Huber q-bin 평균 코드와 그 설명을 지웠습니다(계산 결과 변화 없음).
+- `CITATION.cff`를 추가했습니다.
 
 ---
 
