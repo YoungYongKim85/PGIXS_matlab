@@ -1,11 +1,15 @@
 function [rAxis, intensity, report] = computePGIXSRadialProfile(data, center, opts)
 % computePGIXSRadialProfile  Radius-binned detector profile with coverage.
+%
+%   opts.GeomMask: logical, true where the detector has pixels. Gaps then stay
+%   out of the coverage denominator; without it they count as missing data.
 
     if nargin < 3
         opts = struct();
     end
     smoothWindow = getOption(opts, 'SmoothWindow', 5);
     smoothProfile = getOption(opts, 'Smooth', true);
+    geomMask = getOption(opts, 'GeomMask', []);
 
     data = single(data);
     center = double(center);
@@ -16,6 +20,11 @@ function [rAxis, intensity, report] = computePGIXSRadialProfile(data, center, op
     [xGrid, yGrid] = meshgrid(1:width, 1:height);
     radius = hypot(double(xGrid) - center(1), double(yGrid) - center(2));
     finiteRadius = isfinite(radius);
+    if ~isempty(geomMask)
+        assert(isequal(size(geomMask), size(data)), 'PGIXS:GeomMaskSize', ...
+            'GeomMask must match the data size.');
+        finiteRadius = finiteRadius & geomMask;
+    end
     validData = finiteRadius & isfinite(data);
 
     if ~any(finiteRadius(:))

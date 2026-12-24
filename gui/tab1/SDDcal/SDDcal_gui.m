@@ -211,8 +211,10 @@ param = struct(); param.data = []; param.hROI = [];
             uialert(GUI.main, ['Expected Y-dim: ' num2str(expectedY) '. Check Detector Type.'],'Warning');
         end
         
+        param.GeomMask = [];
         if ~isempty(param.Mask) && all(size(param.Mask) == param.dataSize)
             param.data = param.data .* param.Mask;
+            param.GeomMask = isfinite(param.Mask);  % 갭은 coverage의 분모에서 뺀다
         end
         param.data(param.data >= 1e9) = nan;
         
@@ -371,7 +373,8 @@ param = struct(); param.data = []; param.hROI = [];
 
             d.Value = 0.3; d.Message = '2. Fine-Tuning Center...';
             try
-                [r_axis, I_radial, radialReport] = computePGIXSRadialProfile(param.data, [refinedCY, refinedCZ]);
+                [r_axis, I_radial, radialReport] = computePGIXSRadialProfile(param.data, ...
+                    [refinedCY, refinedCZ], struct('GeomMask', param.GeomMask));
                 peakCoverage = double(radialReport.CoverageFraction(:));
                 validFine = r_axis > 80 & peakCoverage >= 0.80;
                 [~, locs] = findpeaks(I_radial(validFine), ...
@@ -393,7 +396,8 @@ param = struct(); param.data = []; param.hROI = [];
         
         d.Value = 0.5; d.Message = '3. Analyzing Peaks...';
         
-        [r_axis, I_radial, radialReport] = computePGIXSRadialProfile(param.data, [refinedCY, refinedCZ]);
+        [r_axis, I_radial, radialReport] = computePGIXSRadialProfile(param.data, ...
+            [refinedCY, refinedCZ], struct('GeomMask', param.GeomMask));
         minPeakCoverage = 0.80;
         [~, param.pixelSize, ~] = loadDetectorParams(param.detector);
         sddCandidateReport = analyzePGIXSSDDCandidates(r_axis, I_radial, ...

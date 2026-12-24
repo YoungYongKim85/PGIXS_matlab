@@ -46,7 +46,7 @@ The lower candidate table shows:
 
 - `Radius`: fitted ring radius in pixels
 - `Order`: assigned standard-sample ring order
-- `Coverage`: valid detector coverage for that radius bin
+- `Coverage`: valid share of the detector pixels at that radius (gaps not counted)
 - `R2`: Gaussian fit quality
 - `SDD`: SDD calculated from that ring
 - `Use`: whether the candidate was accepted for the final SDD
