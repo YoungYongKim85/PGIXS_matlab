@@ -10,6 +10,9 @@
   중심이 검출기 갭 안에 있어도 됩니다(`findPGIXSBeamCenter.m`, Python 앱과 같은 알고리즘).
   링이 부족해 중심을 확정할 수 없으면 경고를 띄우고 이전처럼 지정된 중심 근처에서 보정합니다.
 - Smart Auto Run now finds the beam center by itself; the old local refinement is the fallback.
+- **Smart Auto Run의 Coverage가 검출기 갭을 빼고 계산됩니다**(Python 앱과 같음). 갭을 지나는 링이
+  "안 보이는 링"으로 처리되어 차수가 밀리고 SDD가 절반으로 나오는 경우가 있었습니다.
+- Ring coverage no longer counts detector gaps as missing data, which could shift ring orders.
 
 ## ⚠️ v2.6.0 — 검출기 갭 보정, 결과가 달라지는 수정 / Gap fill, and fixes that change results
 
