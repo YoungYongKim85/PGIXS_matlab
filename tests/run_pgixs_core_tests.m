@@ -943,6 +943,10 @@ function testLastSavedEnergy()
     writeText(fullfile(root, '20261209', 'c_standard.json'), 'broken');
     assert(findPGIXSLastEnergy(image) == 11.2, 'The image folder should come first.');
 
+    writeText(fullfile(root, '20261209', 'a_standard.json'), sprintf('{"wavelength": %.10f, "Energy": "?"}', 12.398419843320026 / 10));
+    writeText(fullfile(root, '20261209', 'd_standard.json'), '[1, 2]');
+    assert(findPGIXSLastEnergy(image) == 10, 'An unusable Energy should fall back to the wavelength.');
+
     writeText(fullfile(root, '20261209', 'b_0001_standard.json'), '{"wavelength": 1, "Energy": 11.27}');
     assert(findPGIXSLastEnergy(image) == 11.27, 'The image''s own calibration should win.');
 

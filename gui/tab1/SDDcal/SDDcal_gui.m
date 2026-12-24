@@ -92,7 +92,7 @@ hStandard.Layout.Row = 6; hStandard.Layout.Column = [3 4];
 lbl4 = uilabel(lg, 'Text', 'Photon Energy [keV]');
 lbl4.Layout.Row = 7; lbl4.Layout.Column = [1 2];
 
-hEnergy = uieditfield(lg, 'numeric', 'Value', 9.5);
+hEnergy = uieditfield(lg, 'numeric', 'Value', 9.5, 'ValueChangedFcn', @energyTyped);
 hEnergy.Layout.Row = 7; hEnergy.Layout.Column = [3 4];
 
 GUI.txtEnergy = uilabel(lg, 'Text', '', 'FontSize', 10, 'WordWrap', 'on');
@@ -232,6 +232,10 @@ param.filledEnergy = hEnergy.Value;  % 직접 입력한 값과 구분하기 위�
         close(d); renderImage();
         cla(hAX1D); title(hAX1D, '1D Profile Dashboard Ready');
         updateSDDCandidateTable(table());
+    end
+
+    function energyTyped(~, ~)
+        param.filledEnergy = NaN;  % 이후 자동으로 바꾸지 않는다
     end
 
     function fillEnergy(imagePath)

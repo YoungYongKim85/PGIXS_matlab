@@ -18,11 +18,11 @@ function [energy, source] = findPGIXSLastEnergy(imagePath)
             jsonFile = fullfile(files(jj).folder, files(jj).name);
             try
                 saved = jsondecode(fileread(jsonFile));
-                if isfield(saved, 'Energy') && ~isempty(saved.Energy)
+                % The wavelength only gives 8.9499 for 8.95 keV.
+                value = round(12.398419843320026 / double(saved.wavelength), 3);
+                if isfield(saved, 'Energy') && isnumeric(saved.Energy) && isscalar(saved.Energy) ...
+                        && isfinite(saved.Energy) && saved.Energy > 0
                     value = double(saved.Energy);
-                else
-                    % The wavelength only gives 8.9499 for 8.95 keV.
-                    value = round(12.398419843320026 / double(saved.wavelength), 3);
                 end
             catch
                 continue;
