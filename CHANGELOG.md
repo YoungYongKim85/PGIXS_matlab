@@ -4,6 +4,16 @@
 
 ---
 
+## Unreleased
+
+- **SDD Calibration에서 이미지를 열면 가장 최근 보정 파일의 에너지가 들어갑니다**(Python 앱과 같음).
+  이미지 파일에는 에너지가 기록되어 있지 않습니다. 어느 파일에서 온 값인지 표시하고, 직접 입력한 값은
+  바꾸지 않습니다. 에너지를 바꾼 뒤에는 실제 값을 확인하세요.
+- Loading an image in SDD Calibration fills in the last saved calibration's energy and names the file.
+- **새 이미지를 열면 이전 이미지의 SDD 결과가 지워집니다.** 다시 계산하지 않고 저장하면 이전 이미지의
+  결과가 새 이미지 이름으로 저장되던 문제를 고쳤습니다.
+- Loading an image clears the previous SDD result, which could be saved under the new image's name.
+
 ## ⚠️ v2.7.0 — 빔 중심 자동 찾기, SDD 결과가 달라질 수 있습니다 / Automatic beam center, SDD results can change
 
 - **SDD Calibration의 Smart Auto Run이 빔 중심을 스스로 찾습니다.** 중심을 미리 찍을 필요가 없고,
