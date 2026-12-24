@@ -26,15 +26,15 @@ are used later by TrXS/GIXS Tab1 processing and Tab3 indexing.
    - `Mesoporous Silica`
    - `Sucrose`
 5. Enter the photon energy in keV.
-6. Set an approximate center `[Y, Z]`.
-7. Click `SMART AUTO RUN`.
+6. Click `SMART AUTO RUN`.
 
 ## SMART AUTO RUN Behavior
 
 The automatic run performs these steps:
 
-1. Refines the center from the strongest usable ring.
-2. Fine-tunes center symmetry using horizontal and vertical ring cuts.
+1. Finds the center from all rings in the image. No starting center is needed.
+2. Only if the rings do not pin the center: refines the center `[Y, Z]` you set
+   using the strongest ring, and shows a warning.
 3. Computes a radial profile with per-ring coverage.
 4. Rejects ring candidates with coverage below `0.80`.
 5. Fits Gaussian peaks with constant background.

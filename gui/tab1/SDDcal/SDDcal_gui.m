@@ -347,31 +347,48 @@ param = struct(); param.data = []; param.hROI = [];
     function AutoRun_Callback(~,~)
         if isempty(param.data), uialert(GUI.main, 'Load data first!', 'Error'); return; end
         
-        d = uiprogressdlg(GUI.main, 'Title', 'Smart Auto Run', 'Message', '1. Initial Center Refinement...');
+        d = uiprogressdlg(GUI.main, 'Title', 'Smart Auto Run', 'Message', '1. Finding Beam Center...');
         
-        approxCY = hYpos.Value; approxCZ = hZpos.Value;
-        try [refinedCY, refinedCZ] = refineCenter(param.data, [approxCY, approxCZ]);
-        catch, refinedCY = approxCY; refinedCZ = approxCZ; end
-        
-        d.Value = 0.3; d.Message = '2. Fine-Tuning Center...';
+        % 이미지 전체의 링에서 중심을 찾는다. 링만으로 중심을 정할 수 없을 때만
+        % 사용자가 지정한 중심 근처에서 국소 보정한다.
+        centerWarning = '';
         try
-            [r_axis, I_radial, radialReport] = computePGIXSRadialProfile(param.data, [refinedCY, refinedCZ]);
-            peakCoverage = double(radialReport.CoverageFraction(:));
-            validFine = r_axis > 80 & peakCoverage >= 0.80;
-            [~, locs] = findpeaks(I_radial(validFine), ...
-                'MinPeakProminence', max(I_radial, [], 'omitnan')*0.05, 'SortStr', 'descend');
-            
-            if ~isempty(locs)
-                validFineIdx = find(validFine);
-                targetRadius = r_axis(validFineIdx(locs(1)));
-                [finalCY, finalCZ] = fineTuneCenter(param.data, [refinedCY, refinedCZ], targetRadius);
-                hYpos.Value = finalCY; hZpos.Value = finalCZ;
-                renderImage(@() drawCrosshair([finalCY, finalCZ], param.dataSize));
-                drawnow; refinedCY = finalCY; refinedCZ = finalCZ;
+            [foundCenter, ~, visible] = findPGIXSBeamCenter(param.data);
+            refinedCY = foundCenter(1); refinedCZ = foundCenter(2);
+            hYpos.Value = refinedCY; hZpos.Value = refinedCZ;
+            renderImage(@() drawCrosshair([refinedCY, refinedCZ], param.dataSize)); drawnow;
+            if visible < 0.55
+                centerWarning = sprintf(['Only %.0f%% of the most complete ring is visible: ', ...
+                    'the center may be off by up to 1 px.'], 100 * visible);
             end
-        catch ME
-            warning('SDDcal:FineTuneFailed', ...
-                'Fine-tuning center failed; using refined initial center: %s', ME.message);
+        catch searchError
+            centerWarning = sprintf(['Automatic center search failed (%s); refined the center ', ...
+                'you set instead. Please verify it.'], searchError.message);
+            d.Message = '1. Initial Center Refinement...';
+            approxCY = hYpos.Value; approxCZ = hZpos.Value;
+            try [refinedCY, refinedCZ] = refineCenter(param.data, [approxCY, approxCZ]);
+            catch, refinedCY = approxCY; refinedCZ = approxCZ; end
+
+            d.Value = 0.3; d.Message = '2. Fine-Tuning Center...';
+            try
+                [r_axis, I_radial, radialReport] = computePGIXSRadialProfile(param.data, [refinedCY, refinedCZ]);
+                peakCoverage = double(radialReport.CoverageFraction(:));
+                validFine = r_axis > 80 & peakCoverage >= 0.80;
+                [~, locs] = findpeaks(I_radial(validFine), ...
+                    'MinPeakProminence', max(I_radial, [], 'omitnan')*0.05, 'SortStr', 'descend');
+            
+                if ~isempty(locs)
+                    validFineIdx = find(validFine);
+                    targetRadius = r_axis(validFineIdx(locs(1)));
+                    [finalCY, finalCZ] = fineTuneCenter(param.data, [refinedCY, refinedCZ], targetRadius);
+                    hYpos.Value = finalCY; hZpos.Value = finalCZ;
+                    renderImage(@() drawCrosshair([finalCY, finalCZ], param.dataSize));
+                    drawnow; refinedCY = finalCY; refinedCZ = finalCZ;
+                end
+            catch ME
+                warning('SDDcal:FineTuneFailed', ...
+                    'Fine-tuning center failed; using refined initial center: %s', ME.message);
+            end
         end
         
         d.Value = 0.5; d.Message = '3. Analyzing Peaks...';
@@ -445,6 +462,9 @@ param = struct(); param.data = []; param.hROI = [];
         xlim(hAX1D, [fittedPixel - 50, fittedPixel + 50]);
         hold(hAX1D, 'off');
         close(d);
+        if ~isempty(centerWarning)
+            uialert(GUI.main, centerWarning, 'Beam Center Warning', 'Icon', 'warning');
+        end
         if isfinite(fitReport.RSquare) && fitReport.RSquare < 0.85
             uialert(GUI.main, sprintf('Gaussian fit quality is low (R^2=%.3f). Please verify manually.', ...
                 fitReport.RSquare), 'Fit Quality Warning', 'Icon', 'warning');
