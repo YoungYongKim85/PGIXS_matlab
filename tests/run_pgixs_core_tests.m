@@ -1023,6 +1023,26 @@ function testSDDCalibrationModules()
     assert(nnz(edgeRows.Accepted) == 1 && abs(edgeRows.FittedRadius(edgeRows.Accepted) - 400) < 1 && ...
         edgeRows.Order(edgeRows.Accepted) == 1, ...
         'A sharp lone ring should outrank a broad beam-stop edge.');
+
+    % AgBH orders 2-6 with order 1 lost at the beam stop. The weak 5th ring
+    % sits on a sloped background; if its fit runs off, the series stops at
+    % order 4 and "orders 1-3" wins with twice the SDD.
+    rr = (0:449).' + 0.5;
+    lambda = 12.398419843320026 / 11.2;
+    ringR = 240.3 * tan(2 * asin((2:6) * 0.1052 * lambda / (4 * pi))) / 0.075;
+    weakProfile = 5 + min(max(rr - (ringR(4) - 5), 0), 60);
+    for k = 1:5
+        height = 500;
+        if k == 4, height = 60; end
+        weakProfile = weakProfile + height * exp(-((rr - ringR(k)).^2) / (2 * 2^2));
+    end
+    weakReport = analyzePGIXSSDDCandidates(rr, weakProfile, ones(size(rr)), ...
+        'Silver behenate', 11.2, 0.075);
+    weakRows = weakReport.Candidates;
+    assert(isequal(weakRows.Order.', 2:6) && abs(weakRows.FittedRadius(4) - ringR(4)) < 1, ...
+        'A weak ring on a sloped background should keep its order.');
+    assert(abs(weakReport.FinalSDD / 240.3 - 1) < 0.005, ...
+        'SDD with a weak ring on a sloped background mismatch.');
 end
 
 function testNormalizationValue()
