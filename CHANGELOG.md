@@ -4,6 +4,13 @@
 
 ---
 
+## Unreleased
+
+- **SDD Calibration의 Smart Auto Run이 빔 중심을 스스로 찾습니다.** 중심을 미리 찍을 필요가 없고,
+  중심이 검출기 갭 안에 있어도 됩니다(`findPGIXSBeamCenter.m`, Python 앱과 같은 알고리즘).
+  링이 부족해 중심을 확정할 수 없으면 경고를 띄우고 이전처럼 지정된 중심 근처에서 보정합니다.
+- Smart Auto Run now finds the beam center by itself; the old local refinement is the fallback.
+
 ## ⚠️ v2.6.0 — 검출기 갭 보정, 결과가 달라지는 수정 / Gap fill, and fixes that change results
 
 ### 새 기능: Gap fill

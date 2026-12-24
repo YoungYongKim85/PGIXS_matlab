@@ -54,6 +54,7 @@ function run_pgixs_core_tests()
     testCrystalLatticeOverrides();
     testRadialPixelAxis();
     testSDDCalibrationModules();
+    testBeamCenterSearch();
     testNormalizationValue();
     testCounterNormalization();
     testScaleFactorSanitizer();
@@ -894,6 +895,36 @@ function testRadialPixelAxis()
     assert(report.FallbackUsed, 'Invalid wavelength should use fallback.');
     assert(isequal(fallbackAxis, single(1:numel(qAxis))), ...
         'Radial pixel-axis fallback should use bin indices.');
+end
+
+function testBeamCenterSearch()
+    [x, y] = meshgrid(1:1050, 1:1100);
+    truth = [242.3, 531.6];  % inside the horizontal gap
+    r = hypot(x - truth(1), y - truth(2));
+    img = 20 + 200 * exp(-r / 150);
+    for k = 1:7
+        img = img + 150 / k * exp(-((r - 128 * k).^2) / (2 * 4^2));
+    end
+    img(r < 50) = 0;
+    stream = RandStream('mt19937ar', 'Seed', 0);
+    noise = randn(stream, size(img));
+    img = max(round(img + sqrt(img) .* noise), 0);
+    img(513:550, :) = NaN;
+    img(:, 515:526) = NaN;
+    [center, sigma, visible] = findPGIXSBeamCenter(single(img));
+    assert(norm(center - truth) < 0.1 && max(sigma) < 0.1 && visible > 0.55, ...
+        'Beam center search missed the synthetic rings.');
+
+    for bad = {max(round(5 + sqrt(5) * noise), 0), zeros(size(img)), nan(size(img))}
+        try
+            findPGIXSBeamCenter(bad{1});
+        catch ME
+            assert(strcmp(ME.identifier, 'PGIXS:NoReliableCenter'), ...
+                'Unexpected beam center error: %s', ME.message);
+            continue;
+        end
+        error('A beam center was reported without rings.');
+    end
 end
 
 function testSDDCalibrationModules()
