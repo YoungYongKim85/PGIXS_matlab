@@ -228,6 +228,11 @@ param.filledEnergy = hEnergy.Value;  % 직접 입력한 값과 구분하기 위�
         GUI.hCMin.Value = double(cmin_val);
         GUI.hCMax.Value = double(max(param.data(:), [], 'omitnan'));
         
+        % 이전 이미지의 결과가 이 이미지 이름으로 저장되지 않게 비운다.
+        param.SDD = []; param.Pixorder = [];
+        stale = intersect(fieldnames(param), {'SDDDiagnostics', 'RepresentativeRingSDD', 'SDDSelection'});
+        param = rmfield(param, stale);
+        GUI.txtSDD.Text = 'Result: - mm';
         fillEnergy(XSImage);
         close(d); renderImage();
         cla(hAX1D); title(hAX1D, '1D Profile Dashboard Ready');
@@ -236,6 +241,7 @@ param.filledEnergy = hEnergy.Value;  % 직접 입력한 값과 구분하기 위�
 
     function energyTyped(~, ~)
         param.filledEnergy = NaN;  % 이후 자동으로 바꾸지 않는다
+        GUI.txtEnergy.Text = 'Energy entered by hand.';
     end
 
     function fillEnergy(imagePath)
