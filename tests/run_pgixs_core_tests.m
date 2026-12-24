@@ -55,6 +55,7 @@ function run_pgixs_core_tests()
     testRadialPixelAxis();
     testSDDCalibrationModules();
     testBeamCenterSearch();
+    testLastSavedEnergy();
     testNormalizationValue();
     testCounterNormalization();
     testScaleFactorSanitizer();
@@ -924,6 +925,29 @@ function testBeamCenterSearch()
             continue;
         end
         error('A beam center was reported without rings.');
+    end
+end
+
+function testLastSavedEnergy()
+    root = tempname; mkdir(fullfile(root, '20261208')); mkdir(fullfile(root, '20261209'));
+    cleanup = onCleanup(@() rmdir(root, 's'));
+    image = fullfile(root, '20261209', 'b_0001.h5');
+    assert(isnan(findPGIXSLastEnergy(image)), 'No calibration should give no energy.');
+
+    beside = fullfile(root, '20261208', 'a_standard.json');
+    writeText(beside, sprintf('{"wavelength": %.10f}', 12.398419843320026 / 8.94993));
+    [energy, source] = findPGIXSLastEnergy(image);
+    assert(energy == 8.95 && strcmp(source, beside), 'The folders beside should be searched.');
+
+    writeText(fullfile(root, '20261209', 'a_standard.json'), '{"wavelength": 1, "Energy": 11.2}');
+    writeText(fullfile(root, '20261209', 'c_standard.json'), 'broken');
+    assert(findPGIXSLastEnergy(image) == 11.2, 'The image folder should come first.');
+
+    writeText(fullfile(root, '20261209', 'b_0001_standard.json'), '{"wavelength": 1, "Energy": 11.27}');
+    assert(findPGIXSLastEnergy(image) == 11.27, 'The image''s own calibration should win.');
+
+    function writeText(file, text)
+        fid = fopen(file, 'w'); fprintf(fid, '%s', text); fclose(fid);
     end
 end
 

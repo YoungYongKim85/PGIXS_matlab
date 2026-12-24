@@ -25,7 +25,12 @@ are used later by TrXS/GIXS Tab1 processing and Tab3 indexing.
    - `Silver behenate`
    - `Mesoporous Silica`
    - `Sucrose`
-5. Enter the photon energy in keV.
+5. Check the photon energy in keV.
+   - Images record no energy, so loading one fills in that of the last saved
+     calibration (`*_standard.json`) and names the file: the image's own, else
+     the newest in its folder, else in the folders beside it.
+   - After an energy change that value is wrong: enter the actual one. A typed
+     energy is not overwritten.
 6. Click `SMART AUTO RUN`.
 
 ## SMART AUTO RUN Behavior

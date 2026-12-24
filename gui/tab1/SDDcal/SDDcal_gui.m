@@ -54,6 +54,7 @@ Order_List = {'1st', '2nd', '3rd', '4th', '5th', '6th', '7th'};
 lg = uigridlayout(leftPanel, [22, 4]);
 lg.RowHeight = repmat({25}, 1, 22);
 lg.RowHeight{4} = 40;  
+lg.RowHeight{8} = 40;  % 에너지 출처 안내 (두세 줄)
 lg.RowHeight{15} = 45; 
 lg.RowHeight{18} = 35; 
 lg.ColumnWidth = {'1x', '1x', '1x', '1x'};
@@ -93,6 +94,9 @@ lbl4.Layout.Row = 7; lbl4.Layout.Column = [1 2];
 
 hEnergy = uieditfield(lg, 'numeric', 'Value', 9.5);
 hEnergy.Layout.Row = 7; hEnergy.Layout.Column = [3 4];
+
+GUI.txtEnergy = uilabel(lg, 'Text', '', 'FontSize', 10, 'WordWrap', 'on');
+GUI.txtEnergy.Layout.Row = 8; GUI.txtEnergy.Layout.Column = [1 4];
 
 % --- 5. Manual Calibration ---
 lbl5 = uilabel(lg, 'Text', '--- Manual Calibration ---', 'FontWeight', 'bold', 'HorizontalAlignment', 'center');
@@ -177,6 +181,7 @@ GUI.hCMax.Layout.Row = 22; GUI.hCMax.Layout.Column = 4;
 
 % ============================ Global State ===============================
 param = struct(); param.data = []; param.hROI = []; 
+param.filledEnergy = hEnergy.Value;  % 직접 입력한 값과 구분하기 위해 기억
 
 % =========================================================================
 % ====================== CALLBACK FUNCTIONS ===============================
@@ -223,9 +228,28 @@ param = struct(); param.data = []; param.hROI = [];
         GUI.hCMin.Value = double(cmin_val);
         GUI.hCMax.Value = double(max(param.data(:), [], 'omitnan'));
         
+        fillEnergy(XSImage);
         close(d); renderImage();
         cla(hAX1D); title(hAX1D, '1D Profile Dashboard Ready');
         updateSDDCandidateTable(table());
+    end
+
+    function fillEnergy(imagePath)
+        % 최근 보정 파일의 에너지를 넣는다. 직접 입력한 값은 바꾸지 않는다.
+        [energy, source] = findPGIXSLastEnergy(imagePath);
+        if isnan(energy)
+            GUI.txtEnergy.Text = 'No earlier calibration found: enter the energy.';
+            return;
+        end
+        [folder, name, ext] = fileparts(source);
+        [~, folderName, folderExt] = fileparts(folder);
+        name = [folderName, folderExt, '/', name, ext];
+        if hEnergy.Value ~= param.filledEnergy
+            GUI.txtEnergy.Text = sprintf('Energy kept as typed. Last calibration: %g keV (%s).', energy, name);
+            return;
+        end
+        hEnergy.Value = energy; param.filledEnergy = energy;
+        GUI.txtEnergy.Text = sprintf('Energy %g keV is from the last calibration (%s). Check the actual energy.', energy, name);
     end
 
     function renderImage(overlayFunc)
