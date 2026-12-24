@@ -4,7 +4,7 @@
 
 ---
 
-## Unreleased
+## ⚠️ v2.7.0 — 빔 중심 자동 찾기, SDD 결과가 달라질 수 있습니다 / Automatic beam center, SDD results can change
 
 - **SDD Calibration의 Smart Auto Run이 빔 중심을 스스로 찾습니다.** 중심을 미리 찍을 필요가 없고,
   중심이 검출기 갭 안에 있어도 됩니다(`findPGIXSBeamCenter.m`, Python 앱과 같은 알고리즘).
