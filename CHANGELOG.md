@@ -4,7 +4,7 @@
 
 ---
 
-## Unreleased
+## v2.8.0 — 보정 에너지 자동 입력, 이전 SDD 저장 버그 수정 / Calibration energy filled in, stale SDD save fixed
 
 - **SDD Calibration에서 이미지를 열면 가장 최근 보정 파일의 에너지가 들어갑니다**(Python 앱과 같음).
   이미지 파일에는 에너지가 기록되어 있지 않습니다. 어느 파일에서 온 값인지 표시하고, 직접 입력한 값은
